@@ -188,7 +188,8 @@ inituvm(pde_t *pgdir, char *init, uint sz)
     panic("inituvm: more than a page");
   mem = kalloc();
   memset(mem, 0, PGSIZE);
-  mappages(pgdir, 0, PGSIZE, V2P(mem), PTE_W|PTE_U);
+  if(mappages(pgdir, 0, PGSIZE, V2P(mem), PTE_W|PTE_U)>=0)
+    inc_refcount(V2P(mem));
   memmove(mem, init, sz);
 }
 
@@ -243,7 +244,9 @@ allocuvm(pde_t *pgdir, uint oldsz, uint newsz)
       deallocuvm(pgdir, newsz, oldsz);
       kfree(mem);
       return 0;
+    
     }
+    inc_refcount(V2P(mem));
   }
   return newsz;
 }
@@ -310,8 +313,6 @@ clearpteu(pde_t *pgdir, char *uva)
   *pte &= ~PTE_U;
 }
 
-// Given a parent process's page table, create a copy
-// of it for a child.
 pde_t*
 copyuvm(pde_t *pgdir, uint sz)
 {
@@ -331,6 +332,7 @@ copyuvm(pde_t *pgdir, uint sz)
     if(mappages(d, (void*)i, PGSIZE, pa, flags) < 0) {
       goto bad;
     }
+    inc_refcount(pa);
   }
   return d;
 
