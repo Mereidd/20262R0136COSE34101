@@ -328,12 +328,14 @@ copyuvm(pde_t *pgdir, uint sz)
     if(!(*pte & PTE_P))
       panic("copyuvm: page not present");
     pa = PTE_ADDR(*pte);
+    *pte = *pte & ~PTE_W;
     flags = PTE_FLAGS(*pte);
     if(mappages(d, (void*)i, PGSIZE, pa, flags) < 0) {
       goto bad;
     }
     inc_refcount(pa);
   }
+  lcr3(V2P(pgdir)); // reset TLB caching
   return d;
 
 bad:
@@ -390,7 +392,14 @@ page_fault(void)
     panic("Invalid access");
     return;
   }
-  
+  if(get_refcount(V2P(va))==1)
+  {
+    // restore write authority
+  }
+  else
+  {
+    //page copy
+  }  
   return;
 }
 
