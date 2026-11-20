@@ -388,18 +388,35 @@ void
 page_fault(void)
 {
   uint va = rcr2();
-  if(va < 0) {
-    panic("Invalid access");
+  struct proc *p = myproc(); 
+  pte_t *pte;
+  uint pa;
+  char *mem;
+  if(va >= p->sz) {
+    p->killed = 1;
     return;
   }
-  if(get_refcount(V2P(va))==1)
+  if((pte = walkpgdir(p->pgdir, (void *) va, 0)) == 0)
   {
-    // restore write authority
+    p->killed = 1;
+    return;
+  }
+  if((!(*pte & PTE_P)||!(*pte & PTE_U)))
+  {
+    p->killed = 1;
+    return;
+  }
+  pa = PTE_ADDR(*pte);
+  if(get_refcount(pa)==1)
+  {
+    *pte = *pte | PTE_W;
   }
   else
   {
-    //page copy
-  }  
+    mem = kalloc();
+    memmove(mem, (char*)P2V(pa),PGSIZE);
+  }
+  lcr3(V2P(p->pgdir));
   return;
 }
 
