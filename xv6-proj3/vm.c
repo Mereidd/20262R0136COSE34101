@@ -414,7 +414,15 @@ page_fault(void)
   else
   {
     mem = kalloc();
+    if(mem==0) 
+    {
+      p->killed=1;
+      return;
+    }
     memmove(mem, (char*)P2V(pa),PGSIZE);
+    inc_refcount(V2P(mem));
+    *pte = V2P(mem) | PTE_FLAGS(*pte) | PTE_W;
+    kfree(P2V(pa));
   }
   lcr3(V2P(p->pgdir));
   return;
