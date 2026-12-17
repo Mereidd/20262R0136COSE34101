@@ -454,14 +454,24 @@ itrunc(struct inode *ip)
     bfree(ip->dev, ip->addrs[NDIRECT]);
     ip->addrs[NDIRECT] = 0;
   }
-  
+
   if(ip->addrs[NDIRECT+1])
   {
     bp1 = bread(ip->dev, ip->addrs[NDIRECT+1]);
     a = (uint*)bp1->data;
     for(i = 0 ; i < NINDIRECT ; i++)
     {
-      // using first-level pointer free logic
+      if(a[i]!=0)
+      {
+        bp2 = bread(ip->dev, a[i]);
+        b = (uint*)bp2->data;
+        for(j = 0; j < NINDIRECT; j++){
+          if(b[j])
+            bfree(ip->dev, b[j]);
+        }
+        brelse(bp2);
+        bfree(ip->dev, a[i]);
+      }
     }
     brelse(bp1);
     bfree(ip->dev, ip->addrs[NDIRECT+1]);
