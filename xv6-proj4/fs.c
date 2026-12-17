@@ -412,6 +412,13 @@ bmap(struct inode *ip, uint bn)
       log_write(bp);
     }
     brelse(bp);
+    bp = bread(ip->dev, addr);
+    a = (uint*)bp->data;
+    if((addr = a[index_2]) == 0){
+      a[index_2] = addr = balloc(ip->dev);
+      log_write(bp);
+    }
+    brelse(bp);
     return addr;
   }
   panic("bmap: out of range");
